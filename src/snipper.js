@@ -12,7 +12,7 @@ if (!fs.existsSync(tempDir)) {
 const audioDir = 'audio';
 
 const pAccess = util.promisify(fs.access);
-const nameRegExp = /[a-z-]+/;
+const nameRegExp = /^[a-z0-9-]+$/;
 
 async function fileExists(p) {
   let exists = false;

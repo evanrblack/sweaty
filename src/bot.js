@@ -5,7 +5,7 @@ const config = require('./config');
 const { snip } = require('./snipper');
 
 const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
-const playRegExp = /^!play ([a-z-]+)$/;
+const playRegExp = /^!play ([a-z0-9-]+)$/;
 
 const client = new Discord.Client();
 client.on('message', async (message) => {
@@ -27,17 +27,21 @@ client.on('message', async (message) => {
   }
 
   if (playMatch) {
-    message.member.voiceChannel.join().then(connection => {
-      const dispatcher = connection.playFile(`./audio/${playMatch[1]}.opus`);
-      // dispatcher.on('start', () => console.log('start'));
-      // dispatcher.on('end', () => console.log('end'));
-      dispatcher.on('error', e => console.log(e));
-    });
+    const connection = await message.member.voiceChannel.join();
+    const dispatcher = connection.playFile(`./audio/${playMatch[1]}.opus`);
+    // dispatcher.on('start', () => console.log('start'));
+    // dispatcher.on('end', () => console.log('done'));
+    dispatcher.on('error', e => console.log(e));
   }
 });
 
 client.on('ready', () => {
   console.log('Ready');
+});
+
+process.on('SIGINT', async () => {
+  await client.destroy();
+  process.exit(0);
 });
 
 client.login(config.discord.clientToken);
