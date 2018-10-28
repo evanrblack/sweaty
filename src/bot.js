@@ -29,7 +29,8 @@ client.on('message', async (message) => {
   if (playMatch) {
     const connection = await message.member.voiceChannel.join();
     const dispatcher = connection.playFile(`./audio/${playMatch[1]}.opus`);
-    // dispatcher.on('start', () => console.log('start'));
+    // fix for delayed audio
+    dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
     // dispatcher.on('end', () => console.log('done'));
     dispatcher.on('error', e => console.log(e));
   }

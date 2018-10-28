@@ -18,10 +18,8 @@
   },
   "homepage": "https://gitlab.com/evanrblack/sweaty#README",
   "dependencies": {
-    "@google-cloud/storage": "^2.1.0",
     "discord.js": "^11.4.2",
     "ffmpeg": "0.0.4",
-    "ffmpeg-binaries": "^4.0.0",
     "node-opus": "^0.3.0",
     "ytdl-core": "^0.26.3"
   }
