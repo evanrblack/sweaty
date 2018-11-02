@@ -1,9 +1,10 @@
+const child_process = require('child_process');
 const ffmpeg = require('ffmpeg');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const ytdl = require('ytdl-core');
 const util = require('util');
+const ytdl = require('ytdl-core');
 
 const tempDir = path.join(os.tmpdir(), 'sweaty-audio');
 if (!fs.existsSync(tempDir)) {
@@ -12,6 +13,7 @@ if (!fs.existsSync(tempDir)) {
 const audioDir = 'audio';
 
 const pAccess = util.promisify(fs.access);
+const pExecFile = util.promisify(child_process.execFile);
 const nameRegExp = /^[a-z0-9-]+$/;
 
 async function fileExists(p) {
@@ -72,10 +74,20 @@ async function snip(url, from, to, name) {
 }
 
 async function trim(inPath, from, to, outPath) {
-  const audio = await (new ffmpeg(inPath));
-  audio.setVideoStartTime(from);
-  audio.setVideoDuration(to - from);
-  await audio.save(outPath);
+  try {
+    const args = [
+      '-i', inPath,
+      '-ss', from,
+      '-t', to,
+      '-filter:a', 'loudnorm',
+      '-vn',
+      outPath
+    ];
+    await pExecFile('ffmpeg', args);
+  } catch (e) {
+    console.warn(e.message);
+    throw new Error('Issue while trimming audio');
+  }
 }
 
 module.exports = { snip };

@@ -9,9 +9,6 @@ const playRegExp = /^!play ([a-z0-9-]+)$/;
 
 const client = new Discord.Client();
 client.on('message', async (message) => {
-  if (!message.guild) return;
-  if (!message.member.voiceChannel) return;
-
   const snipMatch = message.content.match(snipRegExp);
   const playMatch = message.content.match(playRegExp);
 
@@ -27,6 +24,9 @@ client.on('message', async (message) => {
   }
 
   if (playMatch) {
+    if (!message.guild) return;
+    if (!message.member.voiceChannel) return;
+
     const connection = await message.member.voiceChannel.join();
     const dispatcher = connection.playFile(`./audio/${playMatch[1]}.opus`);
     // fix for delayed audio

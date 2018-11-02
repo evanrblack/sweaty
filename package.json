@@ -19,8 +19,7 @@
   "homepage": "https://gitlab.com/evanrblack/sweaty#README",
   "dependencies": {
     "discord.js": "^11.4.2",
-    "ffmpeg": "0.0.4",
-    "opusscript": "0.0.6",
+    "node-opus": "^0.3.0",
     "ytdl-core": "^0.26.3"
   }
 }
