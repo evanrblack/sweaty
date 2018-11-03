@@ -77,7 +77,7 @@ async function trim(inPath, from, to, outPath) {
     const args = [
       '-i', inPath,
       '-ss', from,
-      '-t', to,
+      '-t', to - from,
       '-filter:a', 'loudnorm',
       '-vn',
       outPath

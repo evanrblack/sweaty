@@ -37,7 +37,6 @@ async function upload(key, body) {
     Body: body,
     ACL: 'public-read'
   };
-  console.log(params);
   await s3.upload(params).promise();
 }
 
