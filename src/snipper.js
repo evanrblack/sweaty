@@ -5,25 +5,26 @@ const path = require('path');
 const util = require('util');
 const ytdl = require('ytdl-core');
 
+const { objectExists, getSignedUrl, upload } = require('./s3');
+
 const tempDir = path.join(os.tmpdir(), 'sweaty-audio');
 if (!fs.existsSync(tempDir)) {
-  fs.mkdir(tempDir);
+  fs.mkdirSync(tempDir);
 }
 const audioDir = 'audio';
 
 const pAccess = util.promisify(fs.access);
+const pUnlink = util.promisify(fs.unlink);
 const pExecFile = util.promisify(child_process.execFile);
 const nameRegExp = /^[a-z0-9-]+$/;
 
 async function fileExists(p) {
-  let exists = false;
   try {
     await pAccess(p);
-    exists = true;
-  } catch(e) {
-    // noop
+    return true;
+  } catch (e) {
+    return false;
   }
-  return exists;
 }
 
 async function snip(url, from, to, name) {
@@ -42,26 +43,22 @@ async function snip(url, from, to, name) {
     throw new Error('Invalid name');
   }
 
-  const outPath = path.join(audioDir, `${name}.opus`);
-  if (await fileExists(outPath)) {
-    throw new Error(`Snippet named ${name} already exists`);
+  const snipName = `${name}.opus`;
+  if (await objectExists(snipName)) {
+    throw new Error(`Snip named ${name} already exists`);
   }
 
   const info = await ytdl.getInfo(url);
   const format = ytdl.chooseFormat(info.formats, { quality: 'highestaudio' });
-  const filename = `${info.video_id}.${format.container}`;
-  const filepath = path.join(tempDir, filename);
+  const rawName = `${info.video_id}.${format.container}`;
+  const rawPath = path.join(tempDir, rawName);
+  const processedName = `${Date.now()}.opus`;
+  const processedPath = path.join(tempDir, processedName);
 
-  const exists = await fileExists(filepath);
-
-  if (!exists) {
+  const rawExists = await fileExists(rawPath);
+  if (!rawExists) {
     const readStream = ytdl.downloadFromInfo(info, { format });
-    const writeStream = fs.createWriteStream(filepath);
-    /*
-    readStream.on('progress', (chunk, downloaded, length) => {
-      console.debug({ chunk, downloaded, length });
-    });
-    */
+    const writeStream = fs.createWriteStream(rawPath);
     const closePromise = new Promise((resolve, reject) => {
       writeStream.on('close', () => resolve());
     });
@@ -69,7 +66,10 @@ async function snip(url, from, to, name) {
     await closePromise;
   }
 
-  await trim(filepath, from, to, outPath);
+  await trim(rawPath, from, to, processedPath);
+  const body = fs.createReadStream(processedPath);
+  await upload(snipName, body);
+  await pUnlink(processedPath);
 }
 
 async function trim(inPath, from, to, outPath) {

@@ -1,0 +1,44 @@
+const aws = require('aws-sdk');
+const fs = require('fs');
+
+const config = require ('./config');
+
+const s3 = new aws.S3({
+  accessKeyId: config.aws.accessKeyId,
+  secretAccessKey: config.aws.secretAccessKey,
+  region: config.aws.region,
+});
+
+const bucketName = 'sweaty';
+
+async function objectExists(key) {
+  try {
+    await s3.headObject({ Bucket: bucketName, Key: key }).promise();
+    return true;
+  } catch (e) {
+    if (e.code == 'NotFound') return false;
+    throw e;
+  }
+}
+
+async function getReadStream(key) {
+  try {
+    const request = s3.getObject({ Bucket: bucketName, Key: key });
+    return request.createReadStream();
+  } catch (e) {
+    throw e;
+  }
+}
+
+async function upload(key, body) {
+  const params = {
+    Bucket: bucketName,
+    Key: key,
+    Body: body,
+    ACL: 'public-read'
+  };
+  console.log(params);
+  await s3.upload(params).promise();
+}
+
+module.exports = { objectExists, getReadStream, upload };

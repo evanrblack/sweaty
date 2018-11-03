@@ -3,6 +3,7 @@ const Discord = require('discord.js');
 
 const config = require('./config');
 const { snip } = require('./snipper');
+const { getReadStream } = require('./s3');
 
 const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
 const playRegExp = /^!play ([a-z0-9-]+)$/;
@@ -28,7 +29,8 @@ client.on('message', async (message) => {
     if (!message.member.voiceChannel) return;
 
     const connection = await message.member.voiceChannel.join();
-    const dispatcher = connection.playFile(`./audio/${playMatch[1]}.opus`);
+    const stream = await getReadStream(`${playMatch[1]}.opus`);
+    const dispatcher = connection.playStream(stream);
     // fix for delayed audio
     dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
     // dispatcher.on('end', () => console.log('done'));
