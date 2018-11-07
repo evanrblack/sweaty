@@ -5,7 +5,7 @@ const path = require('path');
 const util = require('util');
 const ytdl = require('ytdl-core');
 
-const { objectExists, getSignedUrl, upload } = require('./s3');
+const { objectExists, uploadObject, deleteObject } = require('./s3');
 
 const tempDir = path.join(os.tmpdir(), 'sweaty-audio');
 if (!fs.existsSync(tempDir)) {
@@ -27,7 +27,7 @@ async function fileExists(p) {
   }
 }
 
-async function snip(url, from, to, name) {
+async function createSnip(url, from, to, name) {
   from = parseInt(from);
   to = parseInt(to);
 
@@ -68,8 +68,16 @@ async function snip(url, from, to, name) {
 
   await trim(rawPath, from, to, processedPath);
   const body = fs.createReadStream(processedPath);
-  await upload(snipName, body);
+  await uploadObject(snipName, body);
   await pUnlink(processedPath);
+}
+
+async function deleteSnip(name) {
+  const snipName = `${name}.opus`;
+  if (!(await objectExists(snipName))) {
+    throw new Error(`Snip named ${name} doesn't exist`);
+  }
+  await deleteObject(`${name}.opus`);
 }
 
 async function trim(inPath, from, to, outPath) {
@@ -89,4 +97,4 @@ async function trim(inPath, from, to, outPath) {
   }
 }
 
-module.exports = { snip };
+module.exports = { createSnip, deleteSnip };

@@ -30,7 +30,7 @@ async function getReadStream(key) {
   }
 }
 
-async function upload(key, body) {
+async function uploadObject(key, body) {
   const params = {
     Bucket: bucketName,
     Key: key,
@@ -40,4 +40,8 @@ async function upload(key, body) {
   await s3.upload(params).promise();
 }
 
-module.exports = { objectExists, getReadStream, upload };
+async function deleteObject(key) {
+  await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
+}
+
+module.exports = { objectExists, getReadStream, uploadObject, deleteObject };

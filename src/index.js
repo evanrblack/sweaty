@@ -2,23 +2,38 @@ const util = require('util');
 const Discord = require('discord.js');
 
 const config = require('./config');
-const { snip } = require('./snipper');
+const { createSnip, deleteSnip } = require('./snipper');
 const { getReadStream } = require('./s3');
 
 const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
+const deleteRegExp = /^!delete ([a-z0-9-]+)$/;
 const playRegExp = /^!play ([a-z0-9-]+)$/;
 
 const client = new Discord.Client();
 client.on('message', async (message) => {
   const snipMatch = message.content.match(snipRegExp);
+  const deleteMatch = message.content.match(deleteRegExp);
   const playMatch = message.content.match(playRegExp);
 
   if (snipMatch) {
     const [_, url, from, to, name] = snipMatch;
     try {
       message.channel.send(`Attempting to snip ${name}...`);
-      await snip(url, from, to, name);
+      await createSnip(url, from, to, name);
       message.channel.send(`Finished snipping ${name}!`);
+    } catch (e) {
+      message.channel.send(`ERROR: ${e.message}`);
+    }
+  }
+
+  if (deleteMatch) {
+    if (!message.guild) return;
+    if (message.guild.ownerID !== message.author.id) return;
+
+    const name = deleteMatch[1];
+    try {
+      await deleteSnip(name);
+      message.channel.send(`Deleted ${name}!`);
     } catch (e) {
       message.channel.send(`ERROR: ${e.message}`);
     }
