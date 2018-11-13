@@ -44,4 +44,20 @@ async function deleteObject(key) {
   await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
 }
 
-module.exports = { objectExists, getReadStream, uploadObject, deleteObject };
+async function listObjects() {
+  const href = s3.endpoint.href;
+  const response = await s3.listObjectsV2({ Bucket: bucketName });
+  return response.Contents.map(object => {
+    const key = object.Key;
+    const url = `${href}/${key}`;
+    return { key, url };
+  });
+}
+
+module.exports = {
+  objectExists,
+  getReadStream,
+  uploadObject,
+  deleteObject,
+  listObjects
+};

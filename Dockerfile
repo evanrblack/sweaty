@@ -24,5 +24,6 @@ RUN apk del .build-deps
 
 
 # finish setup
+EXPOSE 8080
 USER node
 CMD npm start
