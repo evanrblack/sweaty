@@ -3,27 +3,40 @@ const app = new Koa();
 
 const { listObjects } = require('./s3');
 
-async function generateListItem(entry) {
+function generateRow(entry) {
   return `
-    <li>
-      <strong>${entry.key}</strong>
-      <audio controls>
-        <source src="${entry.url}" type="audio/ogg">
-      </audio>
+    <tr>
+      <td>${entry.key.replace('.opus', '')}</td>
+      <td>
+        <audio controls>
+          <source src="${entry.url}" type="audio/ogg">
+        </audio>
+      </td>
     </li>
   `;
 }
 
 app.use(async (ctx) => {
   const snips = await listObjects();
-  return `
+  ctx.body = `
     <!DOCTYPE html>
     <html>
       <head>
         <title>Sweaty</title>
       </head>
       <body>
-        ${snips.map(generateListItem).join('\n')}
+        <h1>Snips</h1>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Audio</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${snips.map(generateRow).join('\n')}
+          </tbody>
+        </table>
       </body>
     </html>
   `;

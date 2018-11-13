@@ -46,10 +46,10 @@ async function deleteObject(key) {
 
 async function listObjects() {
   const href = s3.endpoint.href;
-  const response = await s3.listObjectsV2({ Bucket: bucketName });
+  const response = await s3.listObjectsV2({ Bucket: bucketName }).promise();
   return response.Contents.map(object => {
     const key = object.Key;
-    const url = `${href}/${key}`;
+    const url = `${href}${bucketName}/${key}`;
     return { key, url };
   });
 }
