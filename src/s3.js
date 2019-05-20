@@ -21,7 +21,7 @@ async function objectExists(key) {
   }
 }
 
-async function getReadStream(key) {
+function getReadStream(key) {
   try {
     const request = s3.getObject({ Bucket: bucketName, Key: key });
     return request.createReadStream();
