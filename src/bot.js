@@ -47,7 +47,7 @@ client.on('message', async (message) => {
     const snipName = playMatch[1];
     let filename;
     if (snipName === 'random') {
-      const entries = listObjects();
+      const entries = await listObjects();
       const index = Math.floor(entries.length * Math.random());
       const entry = entries[index];
       message.channel.send(`Playing ${entry.key.replace('.opus', '')}`);
