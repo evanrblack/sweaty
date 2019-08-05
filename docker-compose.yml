@@ -2,3 +2,5 @@ version: '2.3'
 services:
   sweaty:
     build: .
+    env_file:
+      - .env

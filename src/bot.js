@@ -58,7 +58,7 @@ client.on('message', async (message) => {
     const stream = await getReadStream(filename);
     const dispatcher = connection.playStream(stream);
     // fix for delayed audio
-    dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
+    // dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
     dispatcher.on('end', () => console.log(`Done playing ${snipName}`));
     dispatcher.on('error', e => console.log(e));
   }
