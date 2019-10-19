@@ -60,7 +60,7 @@ client.on('message', async (message) => {
     const dispatcher = connection.playStream(stream, { seek: 0, volume: 1 });
     // fix for delayed audio
     // dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
-    dispatcher.on('start', () => console.log(new Date(), `Starting ${snipname}`));
+    dispatcher.on('start', () => console.log(new Date(), `Starting ${snipName}`));
     dispatcher.on('end', () => console.log(new Date(), `Ending ${snipName}`));
     dispatcher.on('error', e => console.log(e));
   }
