@@ -56,10 +56,11 @@ client.on('message', async (message) => {
       filename = `${snipName}.opus`;
     }
     const stream = await getReadStream(filename);
+    console.log(new Date(), `Playing ${filename}`);
     const dispatcher = connection.playStream(stream);
     // fix for delayed audio
     // dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
-    dispatcher.on('end', () => console.log(`Done playing ${snipName}`));
+    dispatcher.on('end', () => console.log(new Date(), `Done playing ${snipName}`));
     dispatcher.on('error', e => console.log(e));
   }
 });
