@@ -18,12 +18,12 @@
   },
   "homepage": "https://gitlab.com/evanrblack/sweaty#README",
   "dependencies": {
-    "aws-sdk": "^2.553.0",
+    "aws-sdk": "^2.595.0",
     "bufferutil": "^3.0.3",
     "discord.js": "^11.5.1",
-    "koa": "^2.10.0",
-    "libsodium-wrappers": "^0.7.5",
-    "node-opus": "^0.2.7",
-    "ytdl-core": "^0.26.3"
+    "koa": "^2.11.0",
+    "libsodium-wrappers": "^0.7.6",
+    "node-opus": "^0.3.3",
+    "ytdl-core": "^1.0.3"
   }
 }
