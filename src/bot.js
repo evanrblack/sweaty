@@ -61,7 +61,10 @@ client.on('message', async (message) => {
     // fix for delayed audio
     // dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
     dispatcher.on('start', () => console.log(new Date(), `Starting ${snipName}`));
-    dispatcher.on('end', () => console.log(new Date(), `Ending ${snipName}`));
+    dispatcher.on('end', async () => {
+      console.log(new Date(), `Ending ${snipName}`);
+      await connection.disconnect();
+    });
     dispatcher.on('error', e => console.log(e));
   }
 });
