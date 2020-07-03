@@ -41,9 +41,9 @@ client.on('message', async (message) => {
 
   if (playMatch) {
     if (!message.guild) return;
-    if (!message.member.voiceChannel) return;
+    if (!message.member.voice.channel) return;
 
-    const connection = await message.member.voiceChannel.join();
+    const connection = await message.member.voice.channel.join();
     const snipName = playMatch[1];
     let filename;
     if (snipName === 'random') {
@@ -57,15 +57,8 @@ client.on('message', async (message) => {
     }
     const stream = await getReadStream(filename);
     console.log(new Date(), `Got stream for ${filename}`);
-    const dispatcher = connection.playStream(stream, { seek: 0, volume: 1 });
-    // fix for delayed audio
-    // dispatcher.on('start', () => connection.player.streamingData.pausedTime = 0);
-    dispatcher.on('start', () => console.log(new Date(), `Starting ${snipName}`));
-    dispatcher.on('end', async () => {
-      console.log(new Date(), `Ending ${snipName}`);
-      await connection.disconnect();
-    });
-    dispatcher.on('error', e => console.log(e));
+    connection.play(stream);
+    console.log(new Date(), `Playing ${filename}`);
   }
 });
 
