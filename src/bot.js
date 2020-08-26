@@ -8,6 +8,7 @@ const { getReadStream, listObjects } = require('./s3');
 const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
 const deleteRegExp = /^!delete ([a-z0-9-]+)$/;
 const playRegExp = /^!play ([a-z0-9-]+)$/;
+const killRegExp = /^!kill/;
 
 const client = new Discord.Client();
 client.on('message', async (message) => {
@@ -59,6 +60,11 @@ client.on('message', async (message) => {
     console.log(new Date(), `Got stream for ${filename}`);
     connection.play(stream);
     console.log(new Date(), `Playing ${filename}`);
+  }
+
+  if (killMatch) {
+    await message.channel.send('Goodbye cruel world!');
+    process.exit(1);
   }
 });
 
