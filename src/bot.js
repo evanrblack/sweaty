@@ -15,15 +15,16 @@ client.on('message', async (message) => {
   const snipMatch = message.content.match(snipRegExp);
   const deleteMatch = message.content.match(deleteRegExp);
   const playMatch = message.content.match(playRegExp);
+  const killMatch = message.content.match(killRegExp);
 
   if (snipMatch) {
     const [_, url, from, to, name] = snipMatch;
     try {
-      message.channel.send(`Attempting to snip ${name}...`);
+      await message.channel.send(`Attempting to snip ${name}...`);
       await createSnip(url, from, to, name);
-      message.channel.send(`Finished snipping ${name}!`);
+      await message.channel.send(`Finished snipping ${name}!`);
     } catch (e) {
-      message.channel.send(`ERROR: ${e.message}`);
+      await message.channel.send(`ERROR: ${e.message}`);
     }
   }
 
@@ -34,9 +35,9 @@ client.on('message', async (message) => {
     const name = deleteMatch[1];
     try {
       await deleteSnip(name);
-      message.channel.send(`Deleted ${name}!`);
+      await message.channel.send(`Deleted ${name}!`);
     } catch (e) {
-      message.channel.send(`ERROR: ${e.message}`);
+      await message.channel.send(`ERROR: ${e.message}`);
     }
   }
 
@@ -51,7 +52,7 @@ client.on('message', async (message) => {
       const entries = await listObjects();
       const index = Math.floor(entries.length * Math.random());
       const entry = entries[index];
-      message.channel.send(`Playing ${entry.key.replace('.opus', '')}`);
+      await message.channel.send(`Playing ${entry.key.replace('.opus', '')}`);
       filename = entry.key;
     } else {
       filename = `${snipName}.opus`;
