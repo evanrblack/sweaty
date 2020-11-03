@@ -24,6 +24,6 @@
     "discord.js": "^12.2.0",
     "koa": "^2.13.0",
     "libsodium-wrappers": "^0.7.6",
-    "ytdl-core": "^2.1.7"
+    "ytdl-core": "^4.0.2"
   }
 }
