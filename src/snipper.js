@@ -16,6 +16,7 @@ const audioDir = 'audio';
 const pAccess = util.promisify(fs.access);
 const pUnlink = util.promisify(fs.unlink);
 const pExecFile = util.promisify(child_process.execFile);
+const timeRegExp = /^(\d+):(\d{2})$/
 const nameRegExp = /^[a-z0-9-]+$/;
 
 async function fileExists(p) {
@@ -27,9 +28,18 @@ async function fileExists(p) {
   }
 }
 
+function getTime(timeStr) {
+  const match = timeRegExp.exec(timeStr);
+  if (match) {
+    return parseInt(match[1]) * 60 + parseInt(match[2]);
+  } else {
+    return parseInt(timeStr);
+  }
+}
+
 async function createSnip(url, from, to, name) {
-  from = parseInt(from);
-  to = parseInt(to);
+  from = getTime(from);
+  to = getTime(to);
 
   if (!url || !ytdl.validateURL(url)) {
     throw new Error('Invalid URL');
@@ -50,7 +60,7 @@ async function createSnip(url, from, to, name) {
 
   const info = await ytdl.getInfo(url);
   const format = ytdl.chooseFormat(info.formats, { quality: 'highestaudio' });
-  const rawName = `${info.video_id}.${format.container}`;
+  const rawName = `${info.videoDetails.videoId}.${format.container}`;
   const rawPath = path.join(tempDir, rawName);
   const processedName = `${Date.now()}.opus`;
   const processedPath = path.join(tempDir, processedName);
