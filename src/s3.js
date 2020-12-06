@@ -41,13 +41,13 @@ async function uploadObject(key, body) {
   await s3.upload(params).promise();
 }
 
-async function deleteObject(key) {
-  await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
-}
-
 async function renameObject(from, to) {
   await s3.copyObject({ bucket: bucketName, CopySource: from, Key: to }).promise();
   await deleteObject(from);
+}
+
+async function deleteObject(key) {
+  await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
 }
 
 async function listObjects() {
@@ -64,6 +64,7 @@ module.exports = {
   objectExists,
   getReadStream,
   uploadObject,
+  renameObject,
   deleteObject,
   listObjects
 };
