@@ -116,4 +116,4 @@ async function trim(inPath, from, to, outPath) {
   }
 }
 
-module.exports = { createSnip, deleteSnip };
+module.exports = { createSnip, renameSnip, deleteSnip };
