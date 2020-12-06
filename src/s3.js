@@ -42,7 +42,7 @@ async function uploadObject(key, body) {
 }
 
 async function renameObject(from, to) {
-  await s3.copyObject({ Bucket: bucketName, CopySource: from, Key: to }).promise();
+  await s3.copyObject({ Bucket: bucketName, CopySource: `/${bucketName}/${from}`, Key: to }).promise();
   await deleteObject(from);
 }
 
