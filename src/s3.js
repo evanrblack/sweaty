@@ -45,6 +45,11 @@ async function deleteObject(key) {
   await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
 }
 
+async function renameObject(from, to) {
+  await s3.copyObject({ bucket: bucketName, CopySource: from, Key: to }).promise();
+  await deleteObject(from);
+}
+
 async function listObjects() {
   const href = s3.endpoint.href;
   const response = await s3.listObjectsV2({ Bucket: bucketName }).promise();

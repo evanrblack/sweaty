@@ -5,7 +5,7 @@ const path = require('path');
 const util = require('util');
 const ytdl = require('ytdl-core');
 
-const { objectExists, uploadObject, deleteObject } = require('./s3');
+const { objectExists, uploadObject, renameObject, deleteObject } = require('./s3');
 
 const tempDir = path.join(os.tmpdir(), 'sweaty-audio');
 if (!fs.existsSync(tempDir)) {
@@ -88,6 +88,15 @@ async function deleteSnip(name) {
     throw new Error(`Snip named ${name} doesn't exist`);
   }
   await deleteObject(`${name}.opus`);
+}
+
+async function renameSnip(from, to) {
+  const fromKey = `${from}.opus`;
+  const toKey = `${to}.opus`;
+  if (await objectExists(toKey)) {
+    throw new Error(`Snip named ${to} already exists`);
+  }
+  await renameObject(fromKey, toKey);
 }
 
 async function trim(inPath, from, to, outPath) {

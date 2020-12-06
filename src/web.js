@@ -8,7 +8,7 @@ function generateRow(entry) {
     <tr>
       <td>${entry.key.replace('.opus', '')}</td>
       <td>
-        <audio controls>
+        <audio controls preload="none">
           <source src="${entry.url}" type="audio/ogg">
         </audio>
       </td>

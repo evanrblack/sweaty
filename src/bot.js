@@ -2,10 +2,11 @@ const util = require('util');
 const Discord = require('discord.js');
 
 const config = require('./config');
-const { createSnip, deleteSnip } = require('./snipper');
+const { createSnip, renameSnip, deleteSnip } = require('./snipper');
 const { getReadStream, listObjects } = require('./s3');
 
 const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
+const renameRegExp = /^!rename (.+) (.+)$/;
 const deleteRegExp = /^!delete ([a-z0-9-]+)$/;
 const playRegExp = /^!play ([a-z0-9-]+)$/;
 const killRegExp = /^!kill/;
@@ -13,6 +14,7 @@ const killRegExp = /^!kill/;
 const client = new Discord.Client();
 client.on('message', async (message) => {
   const snipMatch = message.content.match(snipRegExp);
+  const renameMatch = message.content.match(renameRegExp);
   const deleteMatch = message.content.match(deleteRegExp);
   const playMatch = message.content.match(playRegExp);
   const killMatch = message.content.match(killRegExp);
@@ -23,6 +25,16 @@ client.on('message', async (message) => {
       await message.channel.send(`Attempting to snip ${name}...`);
       await createSnip(url, from, to, name);
       await message.channel.send(`Finished snipping ${name}!`);
+    } catch (e) {
+      await message.channel.send(`ERROR: ${e.message}`);
+    }
+  }
+
+  if (renameMatch) {
+    const [_, from, to] = renameMatch;
+    try {
+      await renameSnip(from, to);
+      await message.channel.send(`Renamed ${from} to ${to}`);
     } catch (e) {
       await message.channel.send(`ERROR: ${e.message}`);
     }
