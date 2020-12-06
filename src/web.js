@@ -12,7 +12,7 @@ function generateRow(entry) {
           <source src="${entry.url}" type="audio/ogg">
         </audio>
       </td>
-    </li>
+    </tr>
   `;
 }
 
