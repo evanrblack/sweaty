@@ -46,7 +46,7 @@ app.use(async (ctx) => {
               const audio = document.createElement('audio');
               audio.controls = true;
               audio.src = t.href;
-              t.parentNode.nextSibling.appendChild(audio);
+              t.parentNode.nextElementSibling.appendChild(audio);
               audio.play();
               t.href = '';
             }
