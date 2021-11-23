@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as util from 'util';
-import * as ytdl from 'ytdl-core';
+import ytdl from 'ytdl-core';
 
 import { objectExists, uploadObject, renameObject, deleteObject } from './s3.js';
 
