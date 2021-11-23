@@ -1,7 +1,7 @@
 FROM node:16-alpine
 
 # download deps
-RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python3", "make", "g++"]
+RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python3", "make", "g++", "libtool", "autoconf", "automake"]
 RUN ["apk", "add", "--no-cache", "ffmpeg"]
 
 # set up project
@@ -16,7 +16,7 @@ RUN ["npm", "ci"]
 
 # delete build deps
 USER root
-RUN ["apk", "del", ".build-deps"]
+# RUN ["apk", "del", ".build-deps"]
 
 # finish setup
 USER node
