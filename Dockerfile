@@ -1,7 +1,7 @@
 FROM node:16-alpine
 
 # download deps
-RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python", "make", "g++"]
+RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python3", "make", "g++"]
 RUN ["apk", "add", "--no-cache", "ffmpeg"]
 
 # set up project
