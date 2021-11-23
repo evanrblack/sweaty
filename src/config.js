@@ -1,4 +1,6 @@
-const config = {
+import process from 'process';
+
+const CONFIG = {
   discord: {
     clientToken: process.env.DISCORD_CLIENT_TOKEN
   },
@@ -9,4 +11,4 @@ const config = {
   }
 };
 
-module.exports = config;
+export default CONFIG;

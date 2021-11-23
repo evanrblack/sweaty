@@ -1,7 +1,7 @@
-const Koa = require('koa');
+import Koa from 'koa';
 const app = new Koa();
 
-const { listObjects } = require('./s3');
+import { listObjects } from './s3.js';
 
 function generateRow(entry) {
   return `

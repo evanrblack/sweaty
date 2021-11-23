@@ -1,23 +1,50 @@
-const util = require('util');
-const Discord = require('discord.js');
+import {
+  AudioPlayerStatus,
+  createAudioPlayer,
+  createAudioResource,
+  entersState,
+  joinVoiceChannel,
+  VoiceConnectionStatus
+} from '@discordjs/voice';
+import { Client, Intents } from 'discord.js';
+import process from 'process';
 
-const config = require('./config');
-const { createSnip, renameSnip, deleteSnip } = require('./snipper');
-const { getReadStream, listObjects } = require('./s3');
+import { createDiscordJSAdapter } from './adapter.js';
+import CONFIG from './config.js';
+import { getReadStream, listObjects } from './s3.js';
+import { createSnip, renameSnip, deleteSnip } from './snipper.js';
 
-const snipRegExp = /^!snip (.+) (.+) (.+) (.+)$/;
-const renameRegExp = /^!rename (.+) (.+)$/;
-const deleteRegExp = /^!delete ([a-z0-9-]+)$/;
-const playRegExp = /^!play ([a-z0-9-]+)$/;
-const killRegExp = /^!kill/;
+const SNIP_REG_EXP = /^!snip (.+) (.+) (.+) (.+)$/;
+const RENAME_REG_EXP = /^!rename (.+) (.+)$/;
+const DELETE_REG_EXP = /^!delete ([a-z0-9-]+)$/;
+const PLAY_REG_EXP = /^!play ([a-z0-9-]+)$/;
+const KILL_REG_EXP = /^!kill/;
 
-const client = new Discord.Client();
-client.on('message', async (message) => {
-  const snipMatch = message.content.match(snipRegExp);
-  const renameMatch = message.content.match(renameRegExp);
-  const deleteMatch = message.content.match(deleteRegExp);
-  const playMatch = message.content.match(playRegExp);
-  const killMatch = message.content.match(killRegExp);
+const client = new Client({ intents: [Intents.FLAGS.GUILDS, Intents.FLAGS.GUILD_MESSAGES, Intents.FLAGS.GUILD_VOICE_STATES] });
+const audioPlayer = new createAudioPlayer();
+
+async function connectToChannel(channel) {
+  const connection = joinVoiceChannel({
+    channelId: channel.id,
+    guildId: channel.guild.id,
+    adapterCreator: createDiscordJSAdapter(channel),
+  });
+
+  try {
+    await entersState(connection, VoiceConnectionStatus.Ready, 30000);
+    return connection;
+  } catch (error) {
+    connection.destroy();
+    throw error;
+  }
+}
+
+client.on('messageCreate', async (message) => {
+  const snipMatch = message.content.match(SNIP_REG_EXP);
+  const renameMatch = message.content.match(RENAME_REG_EXP);
+  const deleteMatch = message.content.match(DELETE_REG_EXP);
+  const playMatch = message.content.match(PLAY_REG_EXP);
+  const killMatch = message.content.match(KILL_REG_EXP);
 
   if (snipMatch) {
     const [_, url, from, to, name] = snipMatch;
@@ -55,9 +82,15 @@ client.on('message', async (message) => {
 
   if (playMatch) {
     if (!message.guild) return;
-    if (!message.member.voice.channel) return;
+    const channel = message.member.voice.channel;
+    if (!channel) return;
 
-    const connection = await message.member.voice.channel.join();
+    const connection = await joinVoiceChannel({
+      channelId: channel.id,
+      guildId: channel.guild.id,
+      adapterCreator: createDiscordJSAdapter(channel),
+    });
+    connection.subscribe(audioPlayer);
     const snipName = playMatch[1];
     let filename;
     if (snipName === 'random') {
@@ -69,10 +102,17 @@ client.on('message', async (message) => {
     } else {
       filename = `${snipName}.opus`;
     }
+
     const stream = await getReadStream(filename);
     console.log(new Date(), `Got stream for ${filename}`);
-    connection.play(stream);
-    console.log(new Date(), `Playing ${filename}`);
+    try {
+      const audioResource = createAudioResource(stream);
+      audioPlayer.play(audioResource);
+      await entersState(audioPlayer, AudioPlayerStatus.Playing, 5000);
+      console.log(new Date(), `Playing ${filename}`);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   if (killMatch) {
@@ -90,4 +130,4 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-client.login(config.discord.clientToken);
+client.login(CONFIG.discord.clientToken);

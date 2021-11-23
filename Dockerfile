@@ -1,4 +1,4 @@
-FROM node:10-alpine
+FROM node:16-alpine
 
 # download deps
 RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python", "make", "g++"]
@@ -12,7 +12,7 @@ WORKDIR /home/node/sweaty
 # install node packages
 COPY package.json .
 COPY package-lock.json .
-RUN ["npm", "install", "--production"]
+RUN ["npm", "ci"]
 
 # delete build deps
 USER root

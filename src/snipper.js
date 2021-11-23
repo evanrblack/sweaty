@@ -1,11 +1,11 @@
-const child_process = require('child_process');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const util = require('util');
-const ytdl = require('ytdl-core');
+import { execFile } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as util from 'util';
+import * as ytdl from 'ytdl-core';
 
-const { objectExists, uploadObject, renameObject, deleteObject } = require('./s3');
+import { objectExists, uploadObject, renameObject, deleteObject } from './s3.js';
 
 const tempDir = path.join(os.tmpdir(), 'sweaty-audio');
 if (!fs.existsSync(tempDir)) {
@@ -15,8 +15,8 @@ const audioDir = 'audio';
 
 const pAccess = util.promisify(fs.access);
 const pUnlink = util.promisify(fs.unlink);
-const pExecFile = util.promisify(child_process.execFile);
-const timeRegExp = /^(\d+):(\d{2})$/
+const pExecFile = util.promisify(execFile);
+const timeRegExp = /^(\d+):(\d{2}(?:\.\d+)?)$/;
 const nameRegExp = /^[a-z0-9-]+$/;
 
 async function fileExists(p) {
@@ -31,13 +31,13 @@ async function fileExists(p) {
 function getTime(timeStr) {
   const match = timeRegExp.exec(timeStr);
   if (match) {
-    return parseInt(match[1]) * 60 + parseInt(match[2]);
+    return parseInt(match[1]) * 60 + parseFloat(match[2]);
   } else {
-    return parseInt(timeStr);
+    return parseFloat(timeStr);
   }
 }
 
-async function createSnip(url, from, to, name) {
+export async function createSnip(url, from, to, name) {
   from = getTime(from);
   to = getTime(to);
 
@@ -46,7 +46,7 @@ async function createSnip(url, from, to, name) {
   }
 
   if (Number.isNaN(from) || Number.isNaN(to) || from >= to) {
-    throw new Error('Invalid timespan')
+    throw new Error('Invalid timespan');
   }
 
   if (!name || !name.match(nameRegExp)) {
@@ -82,7 +82,7 @@ async function createSnip(url, from, to, name) {
   await pUnlink(processedPath);
 }
 
-async function deleteSnip(name) {
+export async function deleteSnip(name) {
   const snipName = `${name}.opus`;
   if (!(await objectExists(snipName))) {
     throw new Error(`Snip named ${name} doesn't exist`);
@@ -90,7 +90,7 @@ async function deleteSnip(name) {
   await deleteObject(`${name}.opus`);
 }
 
-async function renameSnip(from, to) {
+export async function renameSnip(from, to) {
   const fromKey = `${from}.opus`;
   const toKey = `${to}.opus`;
   if (await objectExists(toKey)) {
@@ -115,5 +115,3 @@ async function trim(inPath, from, to, outPath) {
     throw new Error('Issue while trimming audio');
   }
 }
-
-module.exports = { createSnip, renameSnip, deleteSnip };

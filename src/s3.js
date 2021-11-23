@@ -1,70 +1,73 @@
-const aws = require('aws-sdk');
-const fs = require('fs');
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import * as fs from 'fs';
 
-const config = require ('./config');
+import CONFIG from './config.js';
 
-const s3 = new aws.S3({
-  accessKeyId: config.aws.accessKeyId,
-  secretAccessKey: config.aws.secretAccessKey,
-  region: config.aws.region,
+const client = new S3Client({
+  accessKeyId: CONFIG.aws.accessKeyId,
+  secretAccessKey: CONFIG.aws.secretAccessKey,
+  region: CONFIG.aws.region,
 });
 
 const bucketName = 'sweaty';
 
-async function objectExists(key) {
+export async function objectExists(key) {
+  const command = new HeadObjectCommand({ Bucket: bucketName, Key: key });
   try {
-    await s3.headObject({ Bucket: bucketName, Key: key }).promise();
+    await client.send(command);
     return true;
-  } catch (e) {
-    if (e.code == 'NotFound') return false;
-    throw e;
+  } catch (err) {
+    if (err.code == 'NotFound') {
+      return false;
+    } else {
+      throw err;
+    }
   }
 }
 
-function getReadStream(key) {
+export async function getReadStream(key) {
   try {
     console.log(new Date(), `Getting read stream for ${key}`);
-    const request = s3.getObject({ Bucket: bucketName, Key: key });
-    return request.createReadStream();
-  } catch (e) {
-    throw e;
+    const command = new GetObjectCommand({ Bucket: bucketName, Key: key });
+    const object = await client.send(command);
+    console.log(object);
+    return object.Body;
+  } catch (err) {
+    throw err;
   }
 }
 
-async function uploadObject(key, body) {
-  const params = {
-    Bucket: bucketName,
-    Key: key,
-    Body: body,
-    ACL: 'public-read'
-  };
-  await s3.upload(params).promise();
+export async function uploadObject(key, body) {
+  const command = PutObjectCommand({ Bucket: bucketName, Key: key, Body: body, ACL: 'public-read' });
+  await client.send(command);
 }
 
-async function renameObject(from, to) {
-  await s3.copyObject({ Bucket: bucketName, CopySource: `/${bucketName}/${from}`, Key: to }).promise();
+export async function renameObject(from, to) {
+  const command = CopyObjectCommand({ Bucket: bucketName, CopySource: `/${bucketName}/${from}`, Key: to });
+  await client.send(command);
   await deleteObject(from);
 }
 
-async function deleteObject(key) {
-  await s3.deleteObject({ Bucket: bucketName, Key: key }).promise();
+export async function deleteObject(key) {
+  const command = DeleteObjectCommand({ Bucket: bucketName, Key: key });
+  await client.send(command);
 }
 
-async function listObjects() {
-  const href = s3.endpoint.href;
-  const response = await s3.listObjectsV2({ Bucket: bucketName }).promise();
-  return response.Contents.map(object => {
+export async function listObjects() {
+  const endpoint = await client.config.endpoint();
+  const command = new ListObjectsV2Command({ Bucket: bucketName });
+  const output = await client.send(command);
+  return output.Contents.map(object => {
     const key = object.Key;
-    const url = `${href}${bucketName}/${key}`;
+    const url = `${endpoint.protocol}//${endpoint.hostname}/${bucketName}/${key}`;
     return { key, url };
   });
 }
-
-module.exports = {
-  objectExists,
-  getReadStream,
-  uploadObject,
-  renameObject,
-  deleteObject,
-  listObjects
-};
