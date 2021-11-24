@@ -46,18 +46,18 @@ export async function getReadStream(key) {
 }
 
 export async function uploadObject(key, body) {
-  const command = PutObjectCommand({ Bucket: bucketName, Key: key, Body: body, ACL: 'public-read' });
+  const command = new PutObjectCommand({ Bucket: bucketName, Key: key, Body: body, ACL: 'public-read' });
   await client.send(command);
 }
 
 export async function renameObject(from, to) {
-  const command = CopyObjectCommand({ Bucket: bucketName, CopySource: `/${bucketName}/${from}`, Key: to });
+  const command = new CopyObjectCommand({ Bucket: bucketName, CopySource: `/${bucketName}/${from}`, Key: to });
   await client.send(command);
   await deleteObject(from);
 }
 
 export async function deleteObject(key) {
-  const command = DeleteObjectCommand({ Bucket: bucketName, Key: key });
+  const command = new DeleteObjectCommand({ Bucket: bucketName, Key: key });
   await client.send(command);
 }
 
