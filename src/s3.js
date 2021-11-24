@@ -25,7 +25,7 @@ export async function objectExists(key) {
     await client.send(command);
     return true;
   } catch (err) {
-    if (err.code == 'NotFound') {
+    if (err.name == 'NotFound') {
       return false;
     } else {
       throw err;
