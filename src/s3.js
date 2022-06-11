@@ -38,7 +38,6 @@ export async function getReadStream(key) {
     console.log(new Date(), `Getting read stream for ${key}`);
     const command = new GetObjectCommand({ Bucket: bucketName, Key: key });
     const object = await client.send(command);
-    console.log(object);
     return object.Body;
   } catch (err) {
     throw err;
