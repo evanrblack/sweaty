@@ -6,10 +6,9 @@ import {
   joinVoiceChannel,
   VoiceConnectionStatus
 } from '@discordjs/voice';
-import { Client, Intents } from 'discord.js';
+import { Client, GatewayIntentBits } from 'discord.js';
 import process from 'process';
 
-import { createDiscordJSAdapter } from './adapter.js';
 import CONFIG from './config.js';
 import { getReadStream, listObjects } from './s3.js';
 import { createSnip, renameSnip, deleteSnip } from './snipper.js';
@@ -20,24 +19,15 @@ const DELETE_REG_EXP = /^!delete ([a-z0-9-]+)$/;
 const PLAY_REG_EXP = /^!play ([a-z0-9-]+)$/;
 const KILL_REG_EXP = /^!kill/;
 
-const client = new Client({ intents: [Intents.FLAGS.GUILDS, Intents.FLAGS.GUILD_MESSAGES, Intents.FLAGS.GUILD_VOICE_STATES] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.MessageContent,
+  ],
+});
 const audioPlayer = new createAudioPlayer();
-
-async function connectToChannel(channel) {
-  const connection = joinVoiceChannel({
-    channelId: channel.id,
-    guildId: channel.guild.id,
-    adapterCreator: createDiscordJSAdapter(channel),
-  });
-
-  try {
-    await entersState(connection, VoiceConnectionStatus.Ready, 30000);
-    return connection;
-  } catch (error) {
-    connection.destroy();
-    throw error;
-  }
-}
 
 client.on('messageCreate', async (message) => {
   const snipMatch = message.content.match(SNIP_REG_EXP);
@@ -88,7 +78,7 @@ client.on('messageCreate', async (message) => {
     const connection = await joinVoiceChannel({
       channelId: channel.id,
       guildId: channel.guild.id,
-      adapterCreator: createDiscordJSAdapter(channel),
+      adapterCreator: channel.guild.voiceAdapterCreator,
     });
     connection.subscribe(audioPlayer);
     const snipName = playMatch[1];
