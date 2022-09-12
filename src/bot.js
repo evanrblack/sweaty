@@ -16,7 +16,7 @@ import { createSnip, renameSnip, deleteSnip } from './snipper.js';
 const SNIP_REG_EXP = /^!snip (.+) (.+) (.+) (.+)$/;
 const RENAME_REG_EXP = /^!rename (.+) (.+)$/;
 const DELETE_REG_EXP = /^!delete ([a-z0-9-]+)$/;
-const PLAY_REG_EXP = /^!play ([a-z0-9-]+)$/;
+const PLAY_REG_EXP = /^!play ([a-z0-9-]+) ?([a-z0-9-]+)?$/;
 const KILL_REG_EXP = /^!kill/;
 
 const client = new Client({
@@ -84,7 +84,11 @@ client.on('messageCreate', async (message) => {
     const snipName = playMatch[1];
     let filename;
     if (snipName === 'random') {
-      const entries = await listObjects();
+      let entries = await listObjects();
+      if (playMatch[2]) {
+        const filtered = entries.filter(entry => entry.key.includes(playMatch[2]));
+        entries = filtered.length > 0 ? filtered : entries;
+      }
       const index = Math.floor(entries.length * Math.random());
       const entry = entries[index];
       await message.channel.send(`Playing ${entry.key.replace('.opus', '')}`);
@@ -93,9 +97,9 @@ client.on('messageCreate', async (message) => {
       filename = `${snipName}.opus`;
     }
 
-    const stream = await getReadStream(filename);
-    console.log(new Date(), `Got stream for ${filename}`);
     try {
+      const stream = await getReadStream(filename);
+      console.log(new Date(), `Got stream for ${filename}`);
       const audioResource = createAudioResource(stream);
       audioPlayer.play(audioResource);
       await entersState(audioPlayer, AudioPlayerStatus.Playing, 5000);
