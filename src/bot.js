@@ -75,6 +75,11 @@ client.on('messageCreate', async (message) => {
     const channel = message.member.voice.channel;
     if (!channel) return;
 
+    if (Math.random() > 0.9) {
+      await message.channel.send(`IN QUEUE: ${Math.floor(Math.random() * 10) * 1000} PLAYERS AHEAD OF YOU`);
+      return;
+    }
+
     const connection = await joinVoiceChannel({
       channelId: channel.id,
       guildId: channel.guild.id,
