@@ -75,7 +75,7 @@ client.on('messageCreate', async (message) => {
     const channel = message.member.voice.channel;
     if (!channel) return;
 
-    if (Math.random() > 0.9) {
+    if (Math.random() > 0.96) {
       await message.channel.send(`IN QUEUE: ${Math.floor(Math.random() * 10) * 1000} PLAYERS AHEAD OF YOU`);
       return;
     }
