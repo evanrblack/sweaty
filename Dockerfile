@@ -1,4 +1,4 @@
-FROM node:16-alpine
+FROM node:20-alpine
 
 # download deps
 RUN ["apk", "add", "--no-cache", "--virtual", ".build-deps", "python3", "make", "g++", "libtool", "autoconf", "automake"]
