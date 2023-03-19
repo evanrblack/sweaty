@@ -65,7 +65,7 @@ export async function listObjects() {
   const output = await client.send(command);
   return output.Contents.map(object => {
     const key = object.Key;
-    const url = `https//${bucketName}.s3.${CONFIG.aws.region}.amazonaws.com/${key}`;
+    const url = `https://${bucketName}.s3.${CONFIG.aws.region}.amazonaws.com/${key}`;
     return { key, url };
   });
 }
