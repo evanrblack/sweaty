@@ -61,12 +61,11 @@ export async function deleteObject(key) {
 }
 
 export async function listObjects() {
-  const endpoint = await client.config.endpoint();
   const command = new ListObjectsV2Command({ Bucket: bucketName });
   const output = await client.send(command);
   return output.Contents.map(object => {
     const key = object.Key;
-    const url = `${endpoint.protocol}//${endpoint.hostname}/${bucketName}/${key}`;
+    const url = `https//${bucketName}.s3.${CONFIG.aws.region}.amazonaws.com/${key}`;
     return { key, url };
   });
 }
