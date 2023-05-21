@@ -1,1 +1,3 @@
-export class Web {}
+export class Web {
+  constructor() {}
+}

@@ -2,6 +2,7 @@ import { env } from 'node:process';
 
 export const config = {
   discord: {
-    clientToken: env.DISCORD_CLIENT_TOKEN,
+    token: env.DISCORD_TOKEN,
+    appID: env.DISCORD_APP_ID,
   },
 };
