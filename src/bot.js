@@ -54,6 +54,9 @@ export class Bot {
     }
   }
 
+  /**
+   * @todo Connection state handling, disconnects, etc.
+   */
   async #handlePlay(interaction) {
     const voice = interaction.member.voice;
     let connection = getVoiceConnection(voice.guild.id);
@@ -65,7 +68,15 @@ export class Bot {
       });
       connection.subscribe(this.#audioPlayer);
     }
-    const name = interaction.options.getString('name');
+    let name = interaction.options.getString('name');
+
+    if (name.includes('*')) {
+      const query = name.split('*')[0];
+      const names = this.#snipStorage.listNames(query);
+      const index = Math.floor(names.length * Math.random());
+      name = names[index];
+    }
+
     const resource = createAudioResource(
       this.#snipStorage.createReadStream(name)
     );
