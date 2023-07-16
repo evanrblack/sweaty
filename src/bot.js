@@ -1,10 +1,11 @@
 import {
   createAudioPlayer,
   createAudioResource,
-  entersState,
   getVoiceConnection,
+  getVoiceConnections,
   joinVoiceChannel,
   VoiceConnectionStatus,
+  NoSubscriberBehavior,
 } from '@discordjs/voice';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
@@ -26,11 +27,19 @@ export class Bot {
       Events.InteractionCreate,
       this.#handleInteraction.bind(this)
     );
-    this.#audioPlayer = createAudioPlayer();
+    this.#audioPlayer = createAudioPlayer({
+      behaviors: {
+	noSubscriber: NoSubscriberBehavior.Stop,
+      },
+    });
   }
 
   async start() {
     await this.#client.login(this.#token);
+  }
+
+  async stop() {
+    await this.#client.destroy();
   }
 
   async #handleInteraction(interaction) {
@@ -58,16 +67,19 @@ export class Bot {
    * @todo Connection state handling, disconnects, etc.
    */
   async #handlePlay(interaction) {
+    this.#audioPlayer.stop();
     const voice = interaction.member.voice;
-    let connection = getVoiceConnection(voice.guild.id);
+    let connection = getVoiceConnections().get(voice.guild.id);
     if (!connection) {
-      connection = joinVoiceChannel({
+      const connection = joinVoiceChannel({
         channelId: voice.channelId,
         guildId: voice.guild.id,
         adapterCreator: voice.guild.voiceAdapterCreator,
+        selfMute: false,
       });
       connection.subscribe(this.#audioPlayer);
     }
+
     let name = interaction.options.getString('name');
 
     if (name.includes('*')) {
