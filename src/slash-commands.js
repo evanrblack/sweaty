@@ -41,10 +41,14 @@ export const playCommand = new SlashCommandBuilder()
       .setRequired(true)
   );
 
+export const killCommand = new SlashCommandBuilder()
+  .setName('kill')
+  .setDescription('Kill Captain.');
+
 export async function register() {
   const { token, appID } = config.discord;
   const rest = new REST();
   rest.setToken(token);
-  const body = [snipCommand.toJSON(), playCommand.toJSON()];
+  const body = [snipCommand.toJSON(), playCommand.toJSON(), killCommand.toJSON()];
   await rest.put(Routes.applicationCommands(appID), { body });
 }

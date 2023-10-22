@@ -55,6 +55,9 @@ export class Bot {
         // case 'snip':
         //   await this.#handleSnip(interaction);
         // break
+        case 'play':
+          await this.#handleKill(interaction);
+          break;
         default:
           throw new Error(`Unsupported command: ${interaction.commandName}`);
       }
@@ -99,5 +102,10 @@ export class Bot {
   async #handleSnip(interaction) {
     // reply first
     // followup after
+  }
+
+  async #handleKill(interaction) {
+    await interaction.reply({ content: `Goodbye, cruel world!` });
+    process.exit(1);
   }
 }
