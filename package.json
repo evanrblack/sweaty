@@ -8,17 +8,9 @@
     "start": "node src/main.js",
     "test": "node test.js",
     "format": "prettier --write src"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+ssh://git@gitlab.com/evanrblack/sweaty.git"
-  },
+  }
   "author": "Evan Black <evan@erblack.com>",
   "license": "UNLICENSED",
-  "bugs": {
-    "url": "https://gitlab.com/evanrblack/sweaty/issues"
-  },
-  "homepage": "https://gitlab.com/evanrblack/sweaty#README",
   "dependencies": {
     "@discordjs/voice": "^0.18.0",
     "discord.js": "^14.16.3",
