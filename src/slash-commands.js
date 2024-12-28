@@ -49,6 +49,10 @@ export async function register() {
   const { token, appID } = config.discord;
   const rest = new REST();
   rest.setToken(token);
-  const body = [snipCommand.toJSON(), playCommand.toJSON(), restartCommand.toJSON()];
+  const body = [
+    snipCommand.toJSON(),
+    playCommand.toJSON(),
+    restartCommand.toJSON(),
+  ];
   await rest.put(Routes.applicationCommands(appID), { body });
 }
