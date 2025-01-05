@@ -8,7 +8,7 @@
     "start": "node src/main.js",
     "test": "node test.js",
     "format": "prettier --write src"
-  }
+  },
   "author": "Evan Black <evan@erblack.com>",
   "license": "UNLICENSED",
   "dependencies": {
