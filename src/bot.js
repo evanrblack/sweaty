@@ -2,9 +2,11 @@ import { pipeline } from 'node:stream/promises';
 import {
   createAudioPlayer,
   createAudioResource,
+  entersState,
   joinVoiceChannel,
   NoSubscriberBehavior,
   StreamType,
+  VoiceConnectionStatus,
 } from '@discordjs/voice';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
@@ -81,6 +83,7 @@ export class Bot {
       throw new Error('You must be in a voice channel to play a snip.');
     }
 
+    await interaction.deferReply();
     let name = interaction.options.getString('name');
 
     if (name.includes('*')) {
@@ -106,9 +109,10 @@ export class Bot {
       selfMute: false,
     });
     connection.subscribe(this.#audioPlayer);
+    await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
 
     this.#audioPlayer.play(resource);
-    await interaction.reply({ content: `Playing ${name}` });
+    await interaction.editReply({ content: `Playing ${name}` });
   }
 
   async #handleSnip(interaction) {
