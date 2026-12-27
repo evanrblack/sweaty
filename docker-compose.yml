@@ -1,8 +1,10 @@
-version: '3.8'
 services:
   sweaty:
     build: .
     env_file:
       - .env
     volumes:
-      - snips:snips
+      - snips:/var/lib/sweaty
+
+volumes:
+  snips:

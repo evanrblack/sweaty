@@ -1,11 +1,9 @@
 import {
   createAudioPlayer,
   createAudioResource,
-  getVoiceConnection,
-  getVoiceConnections,
   joinVoiceChannel,
-  VoiceConnectionStatus,
   NoSubscriberBehavior,
+  StreamType,
 } from '@discordjs/voice';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
@@ -25,7 +23,7 @@ export class Bot {
     });
     this.#client.on(
       Events.InteractionCreate,
-      this.#handleInteraction.bind(this)
+      this.#handleInteraction.bind(this),
     );
     this.#audioPlayer = createAudioPlayer({
       behaviors: {
@@ -62,7 +60,12 @@ export class Bot {
           throw new Error(`Unsupported command: ${interaction.commandName}`);
       }
     } catch (error) {
-      await interaction.reply({ content: error.message });
+      const payload = { content: error.message };
+      if (interaction.deferred || interaction.replied) {
+        await interaction.followUp(payload);
+      } else {
+        await interaction.reply(payload);
+      }
     }
   }
 
@@ -70,17 +73,9 @@ export class Bot {
    * @todo Connection state handling, disconnects, etc.
    */
   async #handlePlay(interaction) {
-    this.#audioPlayer.stop();
-    const voice = interaction.member.voice;
-    let connection = getVoiceConnections().get(voice.guild.id);
-    if (!connection) {
-      const connection = joinVoiceChannel({
-        channelId: voice.channelId,
-        guildId: voice.guild.id,
-        adapterCreator: voice.guild.voiceAdapterCreator,
-        selfMute: false,
-      });
-      connection.subscribe(this.#audioPlayer);
+    const voice = interaction.member?.voice;
+    if (!voice?.channelId) {
+      throw new Error('You must be in a voice channel to play a snip.');
     }
 
     let name = interaction.options.getString('name');
@@ -88,13 +83,27 @@ export class Bot {
     if (name.includes('*')) {
       const query = name.split('*')[0];
       const names = this.#snipStorage.listNames(query);
+      if (names.length === 0) {
+        throw new Error(`No snips match: ${query}`);
+      }
       const index = Math.floor(names.length * Math.random());
       name = names[index];
     }
 
     const resource = createAudioResource(
-      this.#snipStorage.createReadStream(name)
+      this.#snipStorage.createReadStream(name),
+      { inputType: StreamType.OggOpus },
     );
+
+    this.#audioPlayer.stop();
+    const connection = joinVoiceChannel({
+      channelId: voice.channelId,
+      guildId: voice.guild.id,
+      adapterCreator: voice.guild.voiceAdapterCreator,
+      selfMute: false,
+    });
+    connection.subscribe(this.#audioPlayer);
+
     this.#audioPlayer.play(resource);
     await interaction.reply({ content: `Playing ${name}` });
   }

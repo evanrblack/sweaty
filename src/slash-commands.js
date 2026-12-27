@@ -1,5 +1,4 @@
-import { REST, Routes } from 'discord.js';
-import { SlashCommandBuilder } from '@discordjs/builders';
+import { REST, Routes, SlashCommandBuilder } from 'discord.js';
 
 import { config } from './config.js';
 
@@ -10,25 +9,25 @@ export const snipCommand = new SlashCommandBuilder()
     option
       .setName('url')
       .setDescription('The URL of the YouTube video.')
-      .setRequired(true)
+      .setRequired(true),
   )
   .addStringOption((option) =>
     option
       .setName('start')
       .setDescription('The start time as seconds or a timestamp.')
-      .setRequired(true)
+      .setRequired(true),
   )
   .addStringOption((option) =>
     option
       .setName('end')
       .setDescription('The end time as seconds or a timestamp.')
-      .setRequired(true)
+      .setRequired(true),
   )
   .addStringOption((option) =>
     option
       .setName('name')
       .setDescription('The name to give the snip.')
-      .setRequired(true)
+      .setRequired(true),
   );
 
 export const playCommand = new SlashCommandBuilder()
@@ -38,7 +37,7 @@ export const playCommand = new SlashCommandBuilder()
     option
       .setName('name')
       .setDescription('The name of the snip.')
-      .setRequired(true)
+      .setRequired(true),
   );
 
 export const restartCommand = new SlashCommandBuilder()
@@ -47,8 +46,7 @@ export const restartCommand = new SlashCommandBuilder()
 
 export async function register() {
   const { token, appID } = config.discord;
-  const rest = new REST();
-  rest.setToken(token);
+  const rest = new REST().setToken(token);
   const body = [
     snipCommand.toJSON(),
     playCommand.toJSON(),
