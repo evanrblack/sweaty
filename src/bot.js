@@ -1,5 +1,6 @@
 import { pipeline } from 'node:stream/promises';
 import {
+  AudioPlayerStatus,
   createAudioPlayer,
   createAudioResource,
   entersState,
@@ -10,12 +11,16 @@ import {
 } from '@discordjs/voice';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
+const IDLE_DISCONNECT_MS = 5 * 60 * 1000;
+
 export class Bot {
   #token;
   #snipper;
   #snipStorage;
   #client;
   #audioPlayer;
+  #idleDisconnectListener;
+  #idleDisconnectTimer;
 
   constructor({ token, snipper, snipStorage }) {
     this.#token = token;
@@ -101,6 +106,7 @@ export class Bot {
       { inputType: StreamType.OggOpus },
     );
 
+    this.#clearIdleDisconnect();
     this.#audioPlayer.stop();
     const connection = joinVoiceChannel({
       channelId: voice.channelId,
@@ -111,8 +117,34 @@ export class Bot {
     connection.subscribe(this.#audioPlayer);
     await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
 
+    const onIdle = () => {
+      if (this.#idleDisconnectListener === onIdle) {
+        this.#idleDisconnectListener = null;
+      }
+      this.#idleDisconnectTimer = setTimeout(() => {
+        this.#idleDisconnectTimer = null;
+        connection.destroy();
+      }, IDLE_DISCONNECT_MS);
+    };
+    this.#idleDisconnectListener = onIdle;
+    this.#audioPlayer.once(AudioPlayerStatus.Idle, onIdle);
+
     this.#audioPlayer.play(resource);
     await interaction.editReply({ content: `Playing ${name}` });
+  }
+
+  #clearIdleDisconnect() {
+    if (this.#idleDisconnectListener) {
+      this.#audioPlayer.off(
+        AudioPlayerStatus.Idle,
+        this.#idleDisconnectListener,
+      );
+      this.#idleDisconnectListener = null;
+    }
+    if (this.#idleDisconnectTimer) {
+      clearTimeout(this.#idleDisconnectTimer);
+      this.#idleDisconnectTimer = null;
+    }
   }
 
   async #handleSnip(interaction) {
