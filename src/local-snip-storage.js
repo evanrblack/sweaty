@@ -26,9 +26,16 @@ export class LocalSnipStorage {
         name TEXT PRIMARY KEY,
         created_by_id TEXT,
         created_by_username TEXT,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        source_url TEXT,
+        start_seconds REAL,
+        end_seconds REAL,
+        guild_id TEXT,
+        channel_id TEXT
       )
     `);
+
+    this.#migrateSchema();
 
     await this.#refreshMap();
   }
@@ -47,19 +54,28 @@ export class LocalSnipStorage {
     const db = this.#getDb();
     const file = name + '.opus';
     const filepath = path.join(this.#basepath, file);
-    const creator = this.#normalizeCreator(metadata.createdBy);
-    const createdAt =
-      metadata.createdAt instanceof Date
-        ? metadata.createdAt.toISOString()
-        : String(metadata.createdAt ?? new Date().toISOString());
+    const normalized = this.#normalizeMetadata(metadata);
 
     const fd = fs.openSync(filepath, 'wx');
     let inserted = false;
     try {
       db.prepare(
-        `INSERT INTO snips (name, created_by_id, created_by_username, created_at)
-         VALUES (?, ?, ?, ?)`,
-      ).run(name, creator.id, creator.username, createdAt);
+        `INSERT INTO snips (
+           name, created_by_id, created_by_username, created_at,
+           source_url, start_seconds, end_seconds, guild_id, channel_id
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        name,
+        normalized.createdById,
+        normalized.createdByUsername,
+        normalized.createdAt,
+        normalized.sourceUrl,
+        normalized.startSeconds,
+        normalized.endSeconds,
+        normalized.guildId,
+        normalized.channelId,
+      );
       inserted = true;
 
       const stream = fs.createWriteStream(null, { fd });
@@ -103,7 +119,9 @@ export class LocalSnipStorage {
 
     const row = this.#getDb()
       .prepare(
-        `SELECT created_by_id, created_by_username, created_at
+        `SELECT
+           created_by_id, created_by_username, created_at,
+           source_url, start_seconds, end_seconds, guild_id, channel_id
          FROM snips WHERE name = ?`,
       )
       .get(name);
@@ -118,6 +136,11 @@ export class LocalSnipStorage {
         ? { id: row.created_by_id, username: row.created_by_username }
         : null,
       createdAt: row.created_at,
+      sourceUrl: row.source_url,
+      startSeconds: row.start_seconds,
+      endSeconds: row.end_seconds,
+      guildId: row.guild_id,
+      channelId: row.channel_id,
     };
   }
 
@@ -127,22 +150,36 @@ export class LocalSnipStorage {
       throw new Error(`Snip does not exist: ${name}`);
     }
 
-    const creator = this.#normalizeCreator(metadata.createdBy);
-    const createdAt =
-      metadata.createdAt instanceof Date
-        ? metadata.createdAt.toISOString()
-        : String(metadata.createdAt ?? new Date().toISOString());
+    const normalized = this.#normalizeMetadata(metadata);
 
     this.#getDb()
       .prepare(
-        `INSERT INTO snips (name, created_by_id, created_by_username, created_at)
-         VALUES (?, ?, ?, ?)
+        `INSERT INTO snips (
+           name, created_by_id, created_by_username, created_at,
+           source_url, start_seconds, end_seconds, guild_id, channel_id
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(name) DO UPDATE SET
            created_by_id = excluded.created_by_id,
            created_by_username = excluded.created_by_username,
-           created_at = excluded.created_at`,
+           created_at = excluded.created_at,
+           source_url = excluded.source_url,
+           start_seconds = excluded.start_seconds,
+           end_seconds = excluded.end_seconds,
+           guild_id = excluded.guild_id,
+           channel_id = excluded.channel_id`,
       )
-      .run(name, creator.id, creator.username, createdAt);
+      .run(
+        name,
+        normalized.createdById,
+        normalized.createdByUsername,
+        normalized.createdAt,
+        normalized.sourceUrl,
+        normalized.startSeconds,
+        normalized.endSeconds,
+        normalized.guildId,
+        normalized.channelId,
+      );
   }
 
   listNames(query) {
@@ -165,6 +202,57 @@ export class LocalSnipStorage {
       }
     }
     this.#map = map;
+  }
+
+  #migrateSchema() {
+    const columns = new Set(
+      this.#getDb()
+        .prepare('PRAGMA table_info(snips)')
+        .all()
+        .map((row) => row.name),
+    );
+    const expected = {
+      source_url: 'TEXT',
+      start_seconds: 'REAL',
+      end_seconds: 'REAL',
+      guild_id: 'TEXT',
+      channel_id: 'TEXT',
+    };
+    for (const [name, type] of Object.entries(expected)) {
+      if (!columns.has(name)) {
+        this.#getDb().exec(`ALTER TABLE snips ADD COLUMN ${name} ${type}`);
+      }
+    }
+  }
+
+  #normalizeMetadata(metadata) {
+    const creator = this.#normalizeCreator(metadata.createdBy);
+    const createdAt =
+      metadata.createdAt instanceof Date
+        ? metadata.createdAt.toISOString()
+        : String(metadata.createdAt ?? new Date().toISOString());
+    return {
+      createdById: creator.id,
+      createdByUsername: creator.username,
+      createdAt,
+      sourceUrl: this.#normalizeString(metadata.sourceUrl),
+      startSeconds: this.#normalizeNumber(metadata.startSeconds),
+      endSeconds: this.#normalizeNumber(metadata.endSeconds),
+      guildId: this.#normalizeString(metadata.guildId),
+      channelId: this.#normalizeString(metadata.channelId),
+    };
+  }
+
+  #normalizeString(value) {
+    return value == null ? null : String(value);
+  }
+
+  #normalizeNumber(value) {
+    if (value == null || value === '') {
+      return null;
+    }
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
   }
 
   #normalizeCreator(createdBy) {

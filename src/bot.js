@@ -1,3 +1,4 @@
+import { pipeline } from 'node:stream/promises';
 import {
   createAudioPlayer,
   createAudioResource,
@@ -50,9 +51,9 @@ export class Bot {
         case 'play':
           await this.#handlePlay(interaction);
           break;
-        // case 'snip':
-        //   await this.#handleSnip(interaction);
-        // break
+        case 'snip':
+          await this.#handleSnip(interaction);
+          break;
         case 'restart':
           await this.#handleRestart(interaction);
           break;
@@ -61,7 +62,9 @@ export class Bot {
       }
     } catch (error) {
       const payload = { content: error.message };
-      if (interaction.deferred || interaction.replied) {
+      if (interaction.deferred) {
+        await interaction.editReply(payload);
+      } else if (interaction.replied) {
         await interaction.followUp(payload);
       } else {
         await interaction.reply(payload);
@@ -109,8 +112,42 @@ export class Bot {
   }
 
   async #handleSnip(interaction) {
-    // reply first
-    // followup after
+    const url = interaction.options.getString('url', true);
+    const start = interaction.options.getString('start', true);
+    const end = interaction.options.getString('end', true);
+    const name = interaction.options.getString('name', true);
+
+    if (this.#snipStorage.listNames().includes(name)) {
+      throw new Error(`Snip named ${name} already exists`);
+    }
+
+    await interaction.deferReply();
+    const { stream, metadata, cleanup } = await this.#snipper.createSnip(
+      url,
+      start,
+      end,
+    );
+    try {
+      await pipeline(
+        stream,
+        this.#snipStorage.createWriteStream(name, {
+          createdBy: {
+            id: interaction.user.id,
+            username: interaction.user.username,
+          },
+          createdAt: new Date(),
+          sourceUrl: metadata.sourceUrl,
+          startSeconds: metadata.startSeconds,
+          endSeconds: metadata.endSeconds,
+          guildId: interaction.guildId,
+          channelId: interaction.channelId,
+        }),
+      );
+    } finally {
+      await cleanup();
+    }
+
+    await interaction.editReply({ content: `Finished snipping ${name}!` });
   }
 
   async #handleRestart(interaction) {
